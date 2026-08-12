@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feira Boa Vista — Catálogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <div class="brand">
+      <span class="brand__mark">FB</span>
+      <div class="brand__text">
+        <span class="brand__name">Feira Boa Vista</span>
+        <span class="brand__tag">preço de feira, todo dia</span>
+      </div>
+    </div>
+
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" class="searchbox__icon" aria-hidden="true"><path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="text" placeholder="Buscar produto, ex: tomate, café..." autocomplete="off">
+    </div>
+
+    <button id="cartToggle" class="cart-btn" aria-label="Abrir carrinho">
+      <svg viewBox="0 0 24 24" class="cart-btn__icon" aria-hidden="true"><path d="M3 3h2l2.4 12.2a2 2 0 002 1.8h8.4a2 2 0 002-1.6L21 8H6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/></svg>
+      <span class="cart-btn__count" id="cartCount">0</span>
+    </button>
+  </div>
+
+  <nav class="categories" id="categoryNav" aria-label="Categorias">
+    <button class="chip is-active" data-cat="todos">Todos</button>
+    <button class="chip" data-cat="hortifruti">🥬 Hortifruti</button>
+    <button class="chip" data-cat="padaria">🍞 Padaria</button>
+    <button class="chip" data-cat="acougue">🥩 Açougue</button>
+    <button class="chip" data-cat="laticinios">🧀 Laticínios</button>
+    <button class="chip" data-cat="bebidas">🥤 Bebidas</button>
+    <button class="chip" data-cat="mercearia">🛒 Mercearia</button>
+    <button class="chip" data-cat="limpeza">🧼 Limpeza</button>
+  </nav>
+</header>
+
+<main class="page">
+  <div class="page__head">
+    <h1 id="resultsTitle">Todos os produtos</h1>
+    <span class="page__count" id="resultsCount"></span>
+  </div>
+
+  <section id="grid" class="grid"></section>
+
+  <p id="emptyState" class="empty" hidden>
+    Nenhum produto encontrado. Tente outro termo de busca.
+  </p>
+</main>
+
+<footer class="footer">
+  <p>Feira Boa Vista — catálogo de demonstração. Preços fictícios, atualizados toda semana-feira.</p>
+</footer>
+
+<!-- Carrinho -->
+<div id="cartOverlay" class="cart-overlay"></div>
+<aside id="cartDrawer" class="cart-drawer" aria-label="Carrinho de compras">
+  <div class="cart-drawer__head">
+    <h2>Seu carrinho</h2>
+    <button id="cartClose" class="icon-btn" aria-label="Fechar carrinho">✕</button>
+  </div>
+
+  <div id="cartItems" class="cart-items"></div>
+
+  <p id="cartEmpty" class="cart-empty">Seu carrinho está vazio. Adicione produtos da feira!</p>
+
+  <div class="cart-drawer__foot">
+    <div class="cart-total">
+      <span>Total</span>
+      <strong id="cartTotal">R$ 0,00</strong>
+    </div>
+    <button id="checkoutBtn" class="btn-primary">Finalizar compra</button>
+  </div>
+</aside>
+
+<script>
+/* ---------- Dados ---------- */
+const PRODUCTS = [
+  { id: 1,  name: "Tomate italiano",        cat: "hortifruti", unit: "kg",  price: 7.90,  oldPrice: null,  emoji: "🍅" },
+  { id: 2,  name: "Banana prata",           cat: "hortifruti", unit: "kg",  price: 5.49,  oldPrice: null,  emoji: "🍌" },
+  { id: 3,  name: "Alface crespa",          cat: "hortifruti", unit: "un", price: 3.20,  oldPrice: 4.00,  emoji: "🥬" },
+  { id: 4,  name: "Cenoura",                cat: "hortifruti", unit: "kg",  price: 4.60,  oldPrice: null,  emoji: "🥕" },
+  { id: 5,  name: "Abacate",                cat: "hortifruti", unit: "kg",  price: 8.90,  oldPrice: null,  emoji: "🥑" },
+  { id: 6,  name: "Pão francês",            cat: "padaria",    unit: "kg",  price: 14.90, oldPrice: null,  emoji: "🥖" },
+  { id: 7,  name: "Pão de forma integral",  cat: "padaria",    unit: "un", price: 9.50,  oldPrice: null,  emoji: "🍞" },
+  { id: 8,  name: "Croissant",              cat: "padaria",    unit: "un", price: 6.00,  oldPrice: 7.50,  emoji: "🥐" },
+  { id: 9,  name: "Bolo de fubá",           cat: "padaria",    unit: "un", price: 18.00, oldPrice: null,  emoji: "🍰" },
+  { id: 10, name: "Picanha",                cat: "acougue",    unit: "kg",  price: 62.90, oldPrice: null,  emoji: "🥩" },
+  { id: 11, name: "Peito de frango",        cat: "acougue",    unit: "kg",  price: 16.90, oldPrice: 19.90, emoji: "🍗" },
+  { id: 12, name: "Linguiça toscana",       cat: "acougue",    unit: "kg",  price: 19.90, oldPrice: null,  emoji: "🌭" },
+  { id: 13, name: "Queijo mussarela",       cat: "laticinios", unit: "kg",  price: 34.90, oldPrice: null,  emoji: "🧀" },
+  { id: 14, name: "Leite integral",         cat: "laticinios", unit: "L",  price: 4.79,  oldPrice: null,  emoji: "🥛" },
+  { id: 15, name: "Iogurte natural",        cat: "laticinios", unit: "un", price: 5.90,  oldPrice: 6.90,  emoji: "🥣" },
+  { id: 16, name: "Manteiga",               cat: "laticinios", unit: "un", price: 11.50, oldPrice: null,  emoji: "🧈" },
+  { id: 17, name: "Suco de laranja",        cat: "bebidas",    unit: "L",  price: 8.30,  oldPrice: null,  emoji: "🧃" },
+  { id: 18, name: "Água mineral",           cat: "bebidas",    unit: "un", price: 2.50,  oldPrice: null,  emoji: "💧" },
+  { id: 19, name: "Café torrado e moído",   cat: "bebidas",    unit: "un", price: 15.90, oldPrice: 18.90, emoji: "☕" },
+  { id: 20, name: "Vinho tinto seco",       cat: "bebidas",    unit: "un", price: 32.00, oldPrice: null,  emoji: "🍷" },
+  { id: 21, name: "Arroz branco",           cat: "mercearia",  unit: "5kg", price: 24.90, oldPrice: null,  emoji: "🍚" },
+  { id: 22, name: "Feijão carioca",         cat: "mercearia",  unit: "kg",  price: 8.50,  oldPrice: null,  emoji: "🫘" },
+  { id: 23, name: "Macarrão espaguete",     cat: "mercearia",  unit: "un", price: 4.99,  oldPrice: null,  emoji: "🍝" },
+  { id: 24, name: "Azeite extra virgem",    cat: "mercearia",  unit: "un", price: 29.90, oldPrice: 36.90, emoji: "🫒" },
+  { id: 25, name: "Detergente",             cat: "limpeza",    unit: "un", price: 2.79,  oldPrice: null,  emoji: "🧴" },
+  { id: 26, name: "Sabão em pó",            cat: "limpeza",    unit: "kg",  price: 17.90, oldPrice: null,  emoji: "🧼" },
+  { id: 27, name: "Papel higiênico 12un",   cat: "limpeza",    unit: "pct", price: 21.90, oldPrice: 25.90, emoji: "🧻" },
+];
+
+const CATEGORY_LABEL = {
+  todos: "Todos os produtos", hortifruti: "Hortifruti", padaria: "Padaria",
+  acougue: "Açougue", laticinios: "Laticínios", bebidas: "Bebidas",
+  mercearia: "Mercearia", limpeza: "Limpeza"
+};
+
+/* ---------- Estado ---------- */
+let state = {
+  category: "todos",
+  query: "",
+  cart: JSON.parse(localStorage.getItem("fbv_cart") || "{}") // { productId: qty }
+};
+
+/* ---------- Utilidades ---------- */
+const brl = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const saveCart = () => localStorage.setItem("fbv_cart", JSON.stringify(state.cart));
+
+function getFiltered() {
+  return PRODUCTS.filter(p => {
+    const matchesCat = state.category === "todos" || p.cat === state.category;
+    const matchesQuery = p.name.toLowerCase().includes(state.query.trim().toLowerCase());
+    return matchesCat && matchesQuery;
+  });
+}
+
+/* ---------- Render: grade de produtos ---------- */
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const items = getFiltered();
+
+  document.getElementById("resultsTitle").textContent =
+    state.query.trim() ? `Resultados para "${state.query.trim()}"` : CATEGORY_LABEL[state.category];
+  document.getElementById("resultsCount").textContent =
+    `${items.length} ${items.length === 1 ? "item" : "itens"}`;
+
+  document.getElementById("emptyState").hidden = items.length !== 0;
+  grid.innerHTML = items.map(cardHTML).join("");
+}
+
+function cardHTML(p) {
+  const qty = state.cart[p.id] || 0;
+  const promo = p.oldPrice ? `<span class="card__old">${brl(p.oldPrice)}</span>` : "";
+  const badge = p.oldPrice ? `<span class="card__badge">Oferta</span>` : "";
+  return `
+    <article class="card" data-id="${p.id}">
+      ${badge}
+      <div class="card__art">${p.emoji}</div>
+      <h3 class="card__name">${p.name}</h3>
+      <div class="card__price-row">
+        <div class="price-tag">
+          <span class="price-tag__value">${brl(p.price)}</span>
+          <span class="price-tag__unit">/ ${p.unit}</span>
+        </div>
+        ${promo}
+      </div>
+      <div class="card__action">
+        ${qty === 0
+          ? `<button class="btn-add" onclick="addToCart(${p.id})">Adicionar</button>`
+          : `<div class="stepper">
+               <button onclick="changeQty(${p.id}, -1)" aria-label="Diminuir">−</button>
+               <span>${qty}</span>
+               <button onclick="changeQty(${p.id}, 1)" aria-label="Aumentar">+</button>
+             </div>`
+        }
+      </div>
+    </article>`;
+}
+
+/* ---------- Carrinho ---------- */
+function addToCart(id) {
+  state.cart[id] = (state.cart[id] || 0) + 1;
+  saveCart();
+  renderAll();
+}
+
+function changeQty(id, delta) {
+  const next = (state.cart[id] || 0) + delta;
+  if (next <= 0) delete state.cart[id];
+  else state.cart[id] = next;
+  saveCart();
+  renderAll();
+}
+
+function renderCart() {
+  const entries = Object.entries(state.cart);
+  const wrap = document.getElementById("cartItems");
+  const emptyMsg = document.getElementById("cartEmpty");
+  let total = 0;
+  let count = 0;
+
+  wrap.innerHTML = entries.map(([id, qty]) => {
+    const p = PRODUCTS.find(pr => pr.id === Number(id));
+    if (!p) return "";
+    total += p.price * qty;
+    count += qty;
+    return `
+      <div class="cart-item">
+        <div class="cart-item__emoji">${p.emoji}</div>
+        <div class="cart-item__info">
+          <span class="cart-item__name">${p.name}</span>
+          <span class="cart-item__unit-price">${brl(p.price)} / ${p.unit}</span>
+        </div>
+        <div class="stepper stepper--sm">
+          <button onclick="changeQty(${p.id}, -1)" aria-label="Diminuir">−</button>
+          <span>${qty}</span>
+          <button onclick="changeQty(${p.id}, 1)" aria-label="Aumentar">+</button>
+        </div>
+        <span class="cart-item__subtotal">${brl(p.price * qty)}</span>
+      </div>`;
+  }).join("");
+
+  emptyMsg.hidden = entries.length !== 0;
+  document.getElementById("cartTotal").textContent = brl(total);
+  document.getElementById("cartCount").textContent = count;
+  document.getElementById("checkoutBtn").disabled = count === 0;
+}
+
+function renderAll() {
+  renderGrid();
+  renderCart();
+}
+
+/* ---------- Eventos ---------- */
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.query = e.target.value;
+  renderGrid();
+});
+
+document.getElementById("categoryNav").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("is-active"));
+  btn.classList.add("is-active");
+  state.category = btn.dataset.cat;
+  renderGrid();
+});
+
+const drawer = document.getElementById("cartDrawer");
+const overlay = document.getElementById("cartOverlay");
+function openCart() { drawer.classList.add("is-open"); overlay.classList.add("is-open"); }
+function closeCart() { drawer.classList.remove("is-open"); overlay.classList.remove("is-open"); }
+
+document.getElementById("cartToggle").addEventListener("click", openCart);
+document.getElementById("cartClose").addEventListener("click", closeCart);
+overlay.addEventListener("click", closeCart);
+
+document.getElementById("checkoutBtn").addEventListener("click", () => {
+  const total = document.getElementById("cartTotal").textContent;
+  alert(`Compra finalizada!\nTotal: ${total}\n\n(Isso é uma demonstração — nenhum pagamento foi processado.)`);
+  state.cart = {};
+  saveCart();
+  renderAll();
+  closeCart();
+});
+
+/* ---------- Início ---------- */
+renderAll();
+</script>
+</body>
+</html>
